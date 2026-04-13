@@ -2,6 +2,7 @@ import json
 import os
 
 import bcrypt
+from Crypto.PublicKey import RSA
 
 
 def register_user():
