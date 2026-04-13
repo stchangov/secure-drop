@@ -1,5 +1,7 @@
-import os
 import json
+import os
+
+import bcrypt
 
 
 def register_user():
