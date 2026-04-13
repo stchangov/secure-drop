@@ -11,7 +11,6 @@ def register_user():
     # TODO: validate email format
     email_address = input("Enter Email Address: ")
 
-    # TODO: hash password with salt before storing
     password1 = input("Enter Password: ")
     password2 = input("Re-enter Password: ")
 
@@ -23,10 +22,15 @@ def register_user():
     print()
     print("Passwords Match.")
 
+    # Hash the password before storing
+    hashed_pw = bcrypt.hashpw(password1.encode(), bcrypt.gensalt())
+
+    # TODO: generate RSA key pair during registration for mutual authentication
+
     user_info = {
         "Name": full_name,
         "Email Address": email_address,
-        "Password": password1,
+        "Password": hashed_pw.decode(),
     }
     with open("users.json", "w") as file:
         json.dump(user_info, file, indent=4)
