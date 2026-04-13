@@ -26,12 +26,29 @@ def register_user():
     # Hash the password before storing
     hashed_pw = bcrypt.hashpw(password1.encode(), bcrypt.gensalt())
 
-    # TODO: generate RSA key pair during registration for mutual authentication
+    key_dir = os.path.expanduser("~/.secure_drop")
+    os.makedirs(key_dir, exist_ok=True)
+
+    # Generate RSA key pair for mutual authentication in future milestones
+    private_key = RSA.generate(2048)
+    public_key = private_key.publickey()
+
+    # Export keys to PEM format for file storage
+    private_key_pem = private_key.export_key("PEM")
+    public_key_pem = public_key.export_key("PEM")
+
+    # Store private key
+    with open(os.path.join(key_dir, "private_key.pem"), "wb") as file:
+        file.write(private_key_pem)
+    # Store public key
+    with open(os.path.join(key_dir, "public_key.pem"), "wb") as file:
+        file.write(public_key_pem)
 
     user_info = {
         "Name": full_name,
         "Email Address": email_address,
         "Password": hashed_pw.decode(),
+        "Public key": public_key_pem.decode(),
     }
     with open("users.json", "w") as file:
         json.dump(user_info, file, indent=4)
