@@ -5,6 +5,51 @@ import bcrypt
 from Crypto.PublicKey import RSA
 
 
+def add_contact():
+    full_name = input("Enter Full Name: ")
+    if len(full_name) > 50 or len(full_name) == 0:
+        print("Name must be between 1 and 50 characters.")
+        return
+
+    # TODO: validate email format and length (max 254 chars)
+    email_address = input("Enter Email Address: ")
+
+    if os.path.exists("contacts.json"):
+        with open("contacts.json", "r") as file:
+            contacts = json.load(file)
+    else:
+        contacts = {}
+
+    contacts[email_address] = {"Name": full_name}
+
+    with open("contacts.json", "w") as file:
+        json.dump(contacts, file, indent=4)
+
+
+def show_help():
+    print('"add" -> Add a new contact')
+    print('"list" -> List all online contacts')
+    print('"send" -> Transfer file to contact')
+    print('"exit" -> Exit SecureDrop')
+
+
+def launch_shell():
+    while True:
+        command = input("secure_drop> ")
+        if command == "add":
+            add_contact()
+        elif command == "list":
+            list_contacts()
+        elif command == "send":
+            send_file()
+        elif command == "help":
+            show_help()
+        elif command == "exit":
+            break
+        else:
+            print("Unknown command.")
+
+
 def verify_password(password, stored_hash) -> bool:
     passwords_match = bcrypt.checkpw(password.encode(), stored_hash.encode())
     return passwords_match
@@ -100,6 +145,7 @@ def main():
                 print("Exiting SecureDrop")
             else:
                 user_login()
+                launch_shell()
 
     else:
         print("No users are registered with this client.")
