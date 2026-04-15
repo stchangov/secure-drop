@@ -18,26 +18,27 @@ def user_login():
         data = json.load(file)
         stored_hash = data.get("Password")
         passwords_match = verify_password(password, stored_hash)
-
-    with open("users.json", "r") as file:
-        data = json.load(file)
         stored_address = data.get("Email Address")
 
-    while (stored_address != email_address or not passwords_match):
+    while stored_address != email_address or not passwords_match:
         print("Email and Password Combination Invalid.")
+        print()
         email_address = input("Enter Email Address: ")
         password = input("Enter Password: ")
+        passwords_match = verify_password(password, stored_hash)
 
-
+    print("Welcome to SecureDrop.")
+    print('Type "help" For Commands.')
 
 
 def register_user():
     # TODO: validate input length (max 50 chars)
     full_name = input("Enter Full Name: ")
 
-    # TODO: validate email format
+    # TODO: validate email format and length (max 254 chars)
     email_address = input("Enter Email Address: ")
 
+    # TODO: validate password length (max 128 chars)
     password1 = input("Enter Password: ")
     password2 = input("Re-enter Password: ")
 
