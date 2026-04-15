@@ -16,7 +16,10 @@ def add_contact():
 
     if os.path.exists("contacts.json"):
         with open("contacts.json", "r") as file:
-            contacts = json.load(file)
+            try:
+                contacts = json.load(file)
+            except json.JSONDecodeError:
+                contacts = {}
     else:
         contacts = {}
 
