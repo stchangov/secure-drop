@@ -33,6 +33,14 @@ def show_help():
     print('"exit" -> Exit SecureDrop')
 
 
+def list_contacts():
+    pass  # TODO: implement M4
+
+
+def send_file():
+    pass  # TODO: implement M5
+
+
 def launch_shell():
     while True:
         command = input("secure_drop> ")
