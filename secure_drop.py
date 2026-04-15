@@ -5,6 +5,32 @@ import bcrypt
 from Crypto.PublicKey import RSA
 
 
+def verify_password(password, stored_hash) -> bool:
+    passwords_match = bcrypt.checkpw(password.encode(), stored_hash.encode())
+    return passwords_match
+
+
+def user_login():
+    email_address = input("Enter Email Address: ")
+    password = input("Enter Password: ")
+
+    with open("users.json", "r") as file:
+        data = json.load(file)
+        stored_hash = data.get("Password")
+        passwords_match = verify_password(password, stored_hash)
+
+    with open("users.json", "r") as file:
+        data = json.load(file)
+        stored_address = data.get("Email Address")
+
+    while (stored_address != email_address or not passwords_match):
+        print("Email and Password Combination Invalid.")
+        email_address = input("Enter Email Address: ")
+        password = input("Enter Password: ")
+
+
+
+
 def register_user():
     # TODO: validate input length (max 50 chars)
     full_name = input("Enter Full Name: ")
@@ -71,6 +97,9 @@ def main():
                 print("No users are registered with this client.")
                 user_setup()
                 print("Exiting SecureDrop")
+            else:
+                user_login()
+
     else:
         print("No users are registered with this client.")
         user_setup()
