@@ -1,8 +1,34 @@
 import json
 import os
+import socket
+import threading
+import time
 
 import bcrypt
 from Crypto.PublicKey import RSA
+
+
+def broadcast():
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+
+    with open("users.json", "r") as file:
+        data = json.load(file)
+        email_address = data["Email Address"]
+        public_key = data["Public Key"]
+
+    client_info = {
+        "email": email_address,
+        "public_key": public_key,
+    }
+
+    message = json.dumps(client_info).encode()
+
+    BROADCAST_ADDR = ("255.255.255.255", 5000)
+
+    while True:
+        sock.sendto(message, BROADCAST_ADDR)
+        time.sleep(3)
 
 
 def add_contact():
@@ -156,6 +182,8 @@ def main():
                 print("Exiting SecureDrop")
             else:
                 user_login()
+                thread = threading.Thread(target=broadcast, daemon=True)
+                thread.start()
                 launch_shell()
 
     else:
