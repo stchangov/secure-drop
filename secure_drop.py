@@ -105,7 +105,15 @@ def show_help():
 
 
 def list_contacts():
-    
+    print("The following contacts are online:")
+
+    with open("contacts.json", "r") as file:
+        contacts = json.load(file)
+        for contact in online_contacts:
+            if contact in contacts:
+                print(f"* {contacts[contact]['Name']} <{contact}>")
+
+
 
 
 def send_file():
