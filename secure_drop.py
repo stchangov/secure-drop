@@ -7,6 +7,47 @@ import time
 import bcrypt
 from Crypto.PublicKey import RSA
 
+online_contacts = []
+
+
+def listen():
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.bind(("", 5000))
+
+    while True:
+        # Get info of the sender and their message
+        data, addr = sock.recvfrom(1024)
+        raw_message = data.decode()
+        message_info = json.loads(raw_message)
+
+        email_address = message_info.get("email")
+        key = message_info.get("key")
+        msg_type = message_info.get("type")
+
+        # Check if inside contacts
+        with open("contacts.json", "r") as contacts_file:
+            contacts = json.load(contacts_file)
+            if email_address in contacts and msg_type == "broadcast":
+                with open("users.json", "r") as users_file:
+                    users = json.load(users_file)
+                    user_email = users["Email Address"]
+
+                    check_info = {"email": user_email, "type": "contact_check"}
+                    check_message = json.dumps(check_info).encode()
+
+                    # Send contact check request to sender's listener port
+                    sender_addr = (addr[0], 5000)
+                    sock.sendto(check_message, sender_addr)
+            elif email_address in contacts and msg_type == "contact_check":
+                confirmation = {"type": "contact_confirmed"}
+                confirmation_msg = json.dumps(confirmation).encode()
+
+                sender_addr = (addr[0], 5000)
+                sock.sendto(confirmation_msg, sender_addr)
+            elif msg_type == "contact_confirmed":
+                online_contacts.append(email_address)
+
 
 def broadcast():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -20,6 +61,7 @@ def broadcast():
     client_info = {
         "email": email_address,
         "public_key": public_key,
+        "type": "broadcast",
     }
 
     message = json.dumps(client_info).encode()
@@ -63,7 +105,7 @@ def show_help():
 
 
 def list_contacts():
-    pass  # TODO: implement M4
+    
 
 
 def send_file():
@@ -182,8 +224,10 @@ def main():
                 print("Exiting SecureDrop")
             else:
                 user_login()
-                thread = threading.Thread(target=broadcast, daemon=True)
-                thread.start()
+                broadcast_thread = threading.Thread(target=broadcast, daemon=True)
+                broadcast_thread.start()
+                listen_thread = threading.Thread(target=listen, daemon=True)
+                listen_thread.start()
                 launch_shell()
 
     else:
