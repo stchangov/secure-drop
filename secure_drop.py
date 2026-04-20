@@ -10,6 +10,7 @@ from Crypto.PublicKey import RSA
 online_contacts = []
 
 
+# TODO: implement security meausures
 def listen():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -112,8 +113,6 @@ def list_contacts():
         for contact in online_contacts:
             if contact in contacts:
                 print(f"* {contacts[contact]['Name']} <{contact}>")
-
-
 
 
 def send_file():
