@@ -59,7 +59,8 @@ def listen():
                         sender_addr = (addr[0], 5000)
                         sock.sendto(confirmation_msg, sender_addr)
                 elif msg_type == "contact_confirmed":
-                    online_contacts.append(email_address)
+                    if email_address not in online_contacts:
+                        online_contacts.append(email_address)
 
 
 def broadcast():
