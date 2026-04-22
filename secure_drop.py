@@ -17,37 +17,38 @@ def listen():
     sock.bind(("", 5000))
 
     while True:
-        # Get info of the sender and their message
-        data, addr = sock.recvfrom(1024)
-        raw_message = data.decode()
-        message_info = json.loads(raw_message)
+        if os.path.exists("contacts.json"):
+            # Get info of the sender and their message
+            data, addr = sock.recvfrom(1024)
+            raw_message = data.decode()
+            message_info = json.loads(raw_message)
 
-        email_address = message_info.get("email")
-        key = message_info.get("key")
-        msg_type = message_info.get("type")
+            email_address = message_info.get("email")
+            key = message_info.get("key")
+            msg_type = message_info.get("type")
 
-        # Check if inside contacts
-        with open("contacts.json", "r") as contacts_file:
-            contacts = json.load(contacts_file)
-            if email_address in contacts and msg_type == "broadcast":
-                with open("users.json", "r") as users_file:
-                    users = json.load(users_file)
-                    user_email = users["Email Address"]
+            # Check if inside contacts
+            with open("contacts.json", "r") as contacts_file:
+                contacts = json.load(contacts_file)
+                if email_address in contacts and msg_type == "broadcast":
+                    with open("users.json", "r") as users_file:
+                        users = json.load(users_file)
+                        user_email = users["Email Address"]
 
-                    check_info = {"email": user_email, "type": "contact_check"}
-                    check_message = json.dumps(check_info).encode()
+                        check_info = {"email": user_email, "type": "contact_check"}
+                        check_message = json.dumps(check_info).encode()
 
-                    # Send contact check request to sender's listener port
+                        # Send contact check request to sender's listener port
+                        sender_addr = (addr[0], 5000)
+                        sock.sendto(check_message, sender_addr)
+                elif email_address in contacts and msg_type == "contact_check":
+                    confirmation = {"type": "contact_confirmed"}
+                    confirmation_msg = json.dumps(confirmation).encode()
+
                     sender_addr = (addr[0], 5000)
-                    sock.sendto(check_message, sender_addr)
-            elif email_address in contacts and msg_type == "contact_check":
-                confirmation = {"type": "contact_confirmed"}
-                confirmation_msg = json.dumps(confirmation).encode()
-
-                sender_addr = (addr[0], 5000)
-                sock.sendto(confirmation_msg, sender_addr)
-            elif msg_type == "contact_confirmed":
-                online_contacts.append(email_address)
+                    sock.sendto(confirmation_msg, sender_addr)
+                elif msg_type == "contact_confirmed":
+                    online_contacts.append(email_address)
 
 
 def broadcast():
