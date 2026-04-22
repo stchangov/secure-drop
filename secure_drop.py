@@ -206,7 +206,7 @@ def register_user():
         "Name": full_name,
         "Email Address": email_address,
         "Password": hashed_pw.decode(),
-        "Public key": public_key_pem.decode(),
+        "Public Key": public_key_pem.decode(),
     }
     with open("users.json", "w") as file:
         json.dump(user_info, file, indent=4)
