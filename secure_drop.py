@@ -29,7 +29,10 @@ def listen():
 
             # Check if inside contacts
             with open("contacts.json", "r") as contacts_file:
-                contacts = json.load(contacts_file)
+                try:
+                    contacts = json.load(contacts_file)
+                except json.JSONDecodeError:
+                    continue
                 if email_address in contacts and msg_type == "broadcast":
                     with open("users.json", "r") as users_file:
                         users = json.load(users_file)
