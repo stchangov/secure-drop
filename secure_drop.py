@@ -42,7 +42,7 @@ def listen():
                         sender_addr = (addr[0], 5000)
                         sock.sendto(check_message, sender_addr)
                 elif email_address in contacts and msg_type == "contact_check":
-                    confirmation = {"type": "contact_confirmed"}
+                    confirmation = {"email": email_address, "type": "contact_confirmed",}
                     confirmation_msg = json.dumps(confirmation).encode()
 
                     sender_addr = (addr[0], 5000)
