@@ -20,16 +20,12 @@ def listen():
         if os.path.exists("contacts.json"):
             # Get info of the sender and their message
             data, addr = sock.recvfrom(1024)
-            raw_message = data.decode()
-            message_info = json.loads(raw_message)
+            json_str = data.decode()
+            message = json.loads(json_str)
 
-            email_address = message_info.get("email")
-            key = message_info.get("key")
-            msg_type = message_info.get("type")
-
-            print(
-                f"[DEBUG] Received: type={msg_type}, email={email_address}, from={addr}"
-            )
+            email_address = message.get("email")
+            key = message.get("key")
+            msg_type = message.get("type")
 
             # Check if inside contacts
             with open("contacts.json", "r") as contacts_file:
@@ -49,14 +45,19 @@ def listen():
                         sender_addr = (addr[0], 5000)
                         sock.sendto(check_message, sender_addr)
                 elif email_address in contacts and msg_type == "contact_check":
-                    confirmation = {
-                        "email": email_address,
-                        "type": "contact_confirmed",
-                    }
-                    confirmation_msg = json.dumps(confirmation).encode()
+                    with open("users.json", "r") as users_file:
+                        users = json.load(users_file)
+                        user_email = users["Email Address"]
 
-                    sender_addr = (addr[0], 5000)
-                    sock.sendto(confirmation_msg, sender_addr)
+                        confirmation = {
+                            "email": user_email,
+                            "type": "contact_confirmed",
+                        }
+
+                        confirmation_msg = json.dumps(confirmation).encode()
+
+                        sender_addr = (addr[0], 5000)
+                        sock.sendto(confirmation_msg, sender_addr)
                 elif msg_type == "contact_confirmed":
                     online_contacts.append(email_address)
 
