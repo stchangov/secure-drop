@@ -27,6 +27,10 @@ def listen():
             key = message_info.get("key")
             msg_type = message_info.get("type")
 
+            print(
+                f"[DEBUG] Received: type={msg_type}, email={email_address}, from={addr}"
+            )
+
             # Check if inside contacts
             with open("contacts.json", "r") as contacts_file:
                 try:
@@ -45,7 +49,10 @@ def listen():
                         sender_addr = (addr[0], 5000)
                         sock.sendto(check_message, sender_addr)
                 elif email_address in contacts and msg_type == "contact_check":
-                    confirmation = {"email": email_address, "type": "contact_confirmed",}
+                    confirmation = {
+                        "email": email_address,
+                        "type": "contact_confirmed",
+                    }
                     confirmation_msg = json.dumps(confirmation).encode()
 
                     sender_addr = (addr[0], 5000)
