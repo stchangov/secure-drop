@@ -10,6 +10,52 @@ from Crypto.PublicKey import RSA
 online_contacts = []
 
 
+def tcp_listen():
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+
+    sock.bind(("", 5001))
+    sock.listen(5)
+
+    while True:
+        conn, addr = sock.accept()
+        data = conn.recv(1024)
+
+        message = json.loads(data.decode())
+        name = message["name"]
+        email = message["email"]
+        file_name = message["filename"]
+
+        answer = input(
+            f"\nContact '{name} <{email}>' is sending a file. Accept (y/n)? "
+        )
+
+        if answer == "n":
+            response = {"accepted": False}
+        else:
+            response = {"accepted": True}
+
+        conn.send(json.dumps(response).encode())
+
+        if answer == "n":
+            conn.close()
+            continue
+
+        file_dir = "/app/received"
+        os.makedirs(file_dir, exist_ok=True)
+        file_path = os.path.join(file_dir, file_name)
+
+        with open(file_path, "wb") as f:
+            while True:
+                chunk = conn.recv(4096)
+                if not chunk:
+                    break
+                f.write(chunk)
+
+        conn.close()
+        print(f"\nFile '{file_name}' received successfully.")
+
+
 # TODO: implement security meausures
 def listen():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -21,8 +67,8 @@ def listen():
             # Get ip of the sender and their message
             data, addr = sock.recvfrom(1024)
             json_str = data.decode()
-            message = json.loads(json_str)
 
+            message = json.loads(json_str)
             email_address = message.get("email")
             key = message.get("key")
             msg_type = message.get("type")
@@ -130,8 +176,15 @@ def list_contacts():
                 print(f"* {name} <{email}>")
 
 
-def send_file():
-    pass  # TODO: implement M5
+def send_file(recipient_email, file_path):
+    for contact in online_contacts:
+        if contact["email"] == recipient_email:
+            recipient_ip = contact["ip"]
+            break
+
+    if not os.path.exists(file_path):
+        print("File not found.")
+        return
 
 
 def launch_shell():
@@ -141,8 +194,9 @@ def launch_shell():
             add_contact()
         elif command == "list":
             list_contacts()
-        elif command == "send":
-            send_file()
+        elif command.startswith("send"):
+            parts = command.split()
+            send_file(parts[1], parts[2])
         elif command == "help":
             show_help()
         elif command == "exit":
