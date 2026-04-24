@@ -18,7 +18,7 @@ def listen():
 
     while True:
         if os.path.exists("contacts.json"):
-            # Get info of the sender and their message
+            # Get ip of the sender and their message
             data, addr = sock.recvfrom(1024)
             json_str = data.decode()
             message = json.loads(json_str)
@@ -60,7 +60,7 @@ def listen():
                         sock.sendto(confirmation_msg, sender_addr)
                 elif msg_type == "contact_confirmed":
                     if email_address not in online_contacts:
-                        online_contacts.append(email_address)
+                        online_contacts.append({"email": email_address, "ip": addr[0]})
 
 
 def broadcast():
@@ -124,8 +124,10 @@ def list_contacts():
     with open("contacts.json", "r") as file:
         contacts = json.load(file)
         for contact in online_contacts:
-            if contact in contacts:
-                print(f"* {contacts[contact]['Name']} <{contact}>")
+            if contact["email"] in contacts:
+                email = contact["email"]
+                name = contacts[email]["Name"]
+                print(f"* {name} <{email}>")
 
 
 def send_file():
