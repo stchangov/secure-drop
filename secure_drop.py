@@ -53,7 +53,7 @@ def tcp_listen():
                 f.write(chunk)
 
         conn.close()
-        print(f"\nFile '{file_name}' received successfully.")
+        print("\nFile has been received successfully.")
 
 
 # TODO: implement security meausures
