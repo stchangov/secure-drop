@@ -195,7 +195,7 @@ def send_file(recipient_email, file_path):
     with open("users.json", "r") as file:
         user_info = json.load(file)
         name = user_info["Name"]
-        email = user_info["Email"]
+        email = user_info["Email Address"]
 
     request = {
         "name": name,
