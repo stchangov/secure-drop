@@ -192,7 +192,7 @@ def send_file(recipient_email, file_path):
     sock.connect((recipient_ip, 5001))
 
     # Build request message
-    with open("users.json", "w") as file:
+    with open("users.json", "r") as file:
         user_info = json.load(file)
         name = user_info["Name"]
         email = user_info["Email"]
@@ -204,10 +204,10 @@ def send_file(recipient_email, file_path):
         "msg_type": "file_request",
     }
 
-    sock.send(json.dumps(request.encode()))
+    sock.send(json.dumps(request).encode())
 
     # Receive response from server
-    response = json.loads(sock.recv(1024).decode)
+    response = json.loads(sock.recv(1024).decode())
 
     if not response["accepted"]:
         print("Contcat has declined the transfer request.")
