@@ -214,6 +214,16 @@ def send_file(recipient_email, file_path):
         sock.close()
         return
 
+    with open(file_path, "rb") as file:
+        while True:
+            chunk = file.read(4096)
+            if not chunk:
+                break
+            sock.send(chunk)
+
+    sock.close()
+    print("File has been successfully transferred.")
+
 
 def launch_shell():
     while True:
