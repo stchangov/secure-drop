@@ -210,7 +210,7 @@ def send_file(recipient_email, file_path):
     response = json.loads(sock.recv(1024).decode())
 
     if not response["accepted"]:
-        print("Contcat has declined the transfer request.")
+        print("Contact has declined the transfer request.")
         sock.close()
         return
 
