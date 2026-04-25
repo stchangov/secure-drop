@@ -71,7 +71,7 @@ def listen():
             message = json.loads(json_str)
             email_address = message.get("email")
             key = message.get("key")
-            msg_type = message.get("type")
+            msg_type = message.get("msg_type")
 
             # Check if inside contacts
             with open("contacts.json", "r") as contacts_file:
@@ -84,7 +84,7 @@ def listen():
                         users = json.load(users_file)
                         user_email = users["Email Address"]
 
-                        check_info = {"email": user_email, "type": "contact_check"}
+                        check_info = {"email": user_email, "msg_type": "contact_check"}
                         check_message = json.dumps(check_info).encode()
 
                         # Send contact check request to sender's listener port
@@ -97,7 +97,7 @@ def listen():
 
                         confirmation = {
                             "email": user_email,
-                            "type": "contact_confirmed",
+                            "msg_type": "contact_confirmed",
                         }
 
                         confirmation_msg = json.dumps(confirmation).encode()
@@ -121,7 +121,7 @@ def broadcast():
     client_info = {
         "email": email_address,
         "public_key": public_key,
-        "type": "broadcast",
+        "msg_type": "broadcast",
     }
 
     message = json.dumps(client_info).encode()
@@ -184,6 +184,34 @@ def send_file(recipient_email, file_path):
 
     if not os.path.exists(file_path):
         print("File not found.")
+        return
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+
+    sock.connect((recipient_ip, 5001))
+
+    # Build request message
+    with open("users.json", "w") as file:
+        user_info = json.load(file)
+        name = user_info["Name"]
+        email = user_info["Email"]
+
+    request = {
+        "name": name,
+        "email": email,
+        "filename": os.path.basename(file_path),
+        "msg_type": "file_request",
+    }
+
+    sock.send(json.dumps(request.encode()))
+
+    # Receive response from server
+    response = json.loads(sock.recv(1024).decode)
+
+    if not response["accepted"]:
+        print("Contcat has declined the transfer request.")
+        sock.close()
         return
 
 
