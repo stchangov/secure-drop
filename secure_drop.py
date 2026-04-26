@@ -7,6 +7,7 @@ import threading
 import time
 
 import bcrypt
+from Crypto.Cipher import AES
 from Crypto.Hash import SHA256
 from Crypto.Protocol.KDF import PBKDF2
 from Crypto.PublicKey import RSA
@@ -157,6 +158,26 @@ def validate_email(email: str):
     return None
 
 
+def encrypt_contacts(data):
+    plaintext = json.dmps(data).encode()
+
+    nonce = get_random_bytes(16)
+
+    cipher = AES.new(session["key"], AES.MODE_GCM, nonce=nonce)
+    ciphertext, tag = cipher.encrypt_and_digest(plaintext)
+
+    with open(CONTACTS_FILE, "w") as file:
+        json.dump(
+            {
+                "nonce": base64.b64encode(nonce).decode(),
+                "ciphertext": base64.b64encode(ciphertext).decode(),
+                "tag": base64.b64encode(tag).decode(),
+            },
+            file,
+            indent=4,
+        )
+
+
 def add_contact():
     full_name = input("Enter Full Name: ")
     if len(full_name) > 50 or len(full_name) == 0:
@@ -285,10 +306,10 @@ def user_login():
         passwords_match = verify_password(password, stored_hash)
         stored_address = data["Email Address"]
         stored_salt = data["Salt"]
-    
+
     MAX_ATTEMPTS = 3
     attempts = 0
-    
+
     while stored_address != email_address or not passwords_match:
         print("Email and Password Combination Invalid.")
         print()
