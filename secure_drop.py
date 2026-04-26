@@ -178,6 +178,18 @@ def encrypt_contacts(data):
         )
 
 
+def decrypt_contacts():
+    with open(CONTACTS_FILE, "r") as file:
+        data = json.load(file)
+        nonce = base64.b64decode(data["nonce"])
+        ciphertext = base64.b64decode(data["ciphertext"])
+        tag = base64.b64decode(data["tag"])
+
+        cipher = AES.new(session["key"], AES.MODE.GCM, nonce=nonce)
+        plaintext = cipher.decrypt_and_verify(ciphertext, tag)
+        return json.loads(plaintext.decode())
+
+
 def add_contact():
     full_name = input("Enter Full Name: ")
     if len(full_name) > 50 or len(full_name) == 0:
