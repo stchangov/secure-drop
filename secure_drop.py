@@ -85,42 +85,40 @@ def listen():
             key = message.get("key")
             msg_type = message.get("msg_type")
 
-            # Check if inside contacts
-            with open(CONTACTS_FILE, "r") as contacts_file:
-                try:
-                    contacts = json.load(contacts_file)
-                except json.JSONDecodeError:
-                    continue
-                if email_address in contacts and msg_type == "broadcast":
-                    with open(USERS_FILE, "r") as users_file:
-                        users = json.load(users_file)
-                        user_email = users["Email Address"]
+            try:
+                contacts = decrypt_contacts()
+            except Exception:
+                continue
+            if email_address in contacts and msg_type == "broadcast":
+                with open(USERS_FILE, "r") as users_file:
+                    users = json.load(users_file)
+                    user_email = users["Email Address"]
 
-                        check_info = {"email": user_email, "msg_type": "contact_check"}
-                        check_message = json.dumps(check_info).encode()
+                    check_info = {"email": user_email, "msg_type": "contact_check"}
+                    check_message = json.dumps(check_info).encode()
 
-                        # Send contact check request to sender's listener port
-                        sender_addr = (addr[0], 5000)
-                        sock.sendto(check_message, sender_addr)
-                elif email_address in contacts and msg_type == "contact_check":
-                    with open(USERS_FILE, "r") as users_file:
-                        users = json.load(users_file)
-                        user_email = users["Email Address"]
+                    # Send contact check request to sender's listener port
+                    sender_addr = (addr[0], 5000)
+                    sock.sendto(check_message, sender_addr)
+            elif email_address in contacts and msg_type == "contact_check":
+                with open(USERS_FILE, "r") as users_file:
+                    users = json.load(users_file)
+                    user_email = users["Email Address"]
 
-                        confirmation = {
-                            "email": user_email,
-                            "msg_type": "contact_confirmed",
-                        }
+                    confirmation = {
+                        "email": user_email,
+                        "msg_type": "contact_confirmed",
+                    }
 
-                        confirmation_msg = json.dumps(confirmation).encode()
+                    confirmation_msg = json.dumps(confirmation).encode()
 
-                        sender_addr = (addr[0], 5000)
-                        sock.sendto(confirmation_msg, sender_addr)
-                elif msg_type == "contact_confirmed":
-                    if not any(
-                        contact["email"] == email_address for contact in online_contacts
-                    ):
-                        online_contacts.append({"email": email_address, "ip": addr[0]})
+                    sender_addr = (addr[0], 5000)
+                    sock.sendto(confirmation_msg, sender_addr)
+            elif msg_type == "contact_confirmed":
+                if not any(
+                    contact["email"] == email_address for contact in online_contacts
+                ):
+                    online_contacts.append({"email": email_address, "ip": addr[0]})
 
 
 def broadcast():
