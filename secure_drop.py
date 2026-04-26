@@ -202,19 +202,15 @@ def add_contact():
         print("Invalid email address.")
         return
 
+    contacts = {}
     if os.path.exists(CONTACTS_FILE):
-        with open(CONTACTS_FILE, "r") as file:
-            try:
-                contacts = json.load(file)
-            except json.JSONDecodeError:
-                contacts = {}
-    else:
-        contacts = {}
+        try:
+            contacts = decrypt_contacts()
+        except Exception:
+            pass
 
     contacts[email_address] = {"Name": full_name}
-
-    with open(CONTACTS_FILE, "w") as file:
-        json.dump(contacts, file, indent=4)
+    encrypt_contacts(contacts)
 
 
 def show_help():
