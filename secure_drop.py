@@ -62,7 +62,6 @@ def tcp_listen():
 
 # TODO: implement security meausures
 def listen():
-    print("DEBUG: listen() thread started", flush=True)
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     sock.bind(("", 5000))
@@ -78,11 +77,6 @@ def listen():
             key = message.get("key")
             msg_type = message.get("msg_type")
 
-            print(
-                f"DEBUG: received msg_type={msg_type} from {email_address} at {addr}",
-                flush=True,
-            )
-
             # Check if inside contacts
             with open(CONTACTS_FILE, "r") as contacts_file:
                 try:
@@ -90,7 +84,6 @@ def listen():
                 except json.JSONDecodeError:
                     continue
                 if email_address in contacts and msg_type == "broadcast":
-                    print(f"DEBUG: entering broadcast branch", flush=True)
                     with open(USERS_FILE, "r") as users_file:
                         users = json.load(users_file)
                         user_email = users["Email Address"]
@@ -102,7 +95,6 @@ def listen():
                         sender_addr = (addr[0], 5000)
                         sock.sendto(check_message, sender_addr)
                 elif email_address in contacts and msg_type == "contact_check":
-                    print(f"DEBUG: entering contact_check branch", flush=True)
                     with open(USERS_FILE, "r") as users_file:
                         users = json.load(users_file)
                         user_email = users["Email Address"]
@@ -117,7 +109,6 @@ def listen():
                         sender_addr = (addr[0], 5000)
                         sock.sendto(confirmation_msg, sender_addr)
                 elif msg_type == "contact_confirmed":
-                    print(f"DEBUG: entering contact_confirmed branch", flush=True)
                     if not any(
                         contact["email"] == email_address for contact in online_contacts
                     ):
@@ -180,11 +171,6 @@ def show_help():
 
 
 def list_contacts():
-    print(
-        f"DEBUG: list_contacts called, online_contacts has {len(online_contacts)} entries",
-        flush=True,
-    )
-    print(f"DEBUG: full list = {online_contacts}", flush=True)
     print("The following contacts are online:")
 
     with open(CONTACTS_FILE, "r") as file:
