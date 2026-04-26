@@ -339,6 +339,7 @@ def main():
                 print("No users are registered with this client.")
                 user_setup()
                 print("Exiting SecureDrop")
+            else:
                 user_login()
                 broadcast_thread = threading.Thread(target=broadcast, daemon=True)
                 broadcast_thread.start()
