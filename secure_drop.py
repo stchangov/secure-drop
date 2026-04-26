@@ -7,6 +7,11 @@ import time
 import bcrypt
 from Crypto.PublicKey import RSA
 
+DATA_DIR = "/app/data"
+USERS_FILE = os.path.join(DATA_DIR, "users.json")
+CONTACTS_FILE = os.path.join(DATA_DIR, "contacts.json")
+RECEIVED_DIR = os.path.join(DATA_DIR, "received")
+
 online_contacts = []
 
 
@@ -41,9 +46,8 @@ def tcp_listen():
             conn.close()
             continue
 
-        file_dir = "/app/received"
-        os.makedirs(file_dir, exist_ok=True)
-        file_path = os.path.join(file_dir, file_name)
+        os.makedirs(RECEIVED_DIR, exist_ok=True)
+        file_path = os.path.join(RECEIVED_DIR, file_name)
 
         with open(file_path, "wb") as f:
             while True:
@@ -64,7 +68,7 @@ def listen():
     sock.bind(("", 5000))
 
     while True:
-        if os.path.exists("contacts.json"):
+        if os.path.exists(CONTACTS_FILE):
             # Get ip of the sender and their message
             data, addr = sock.recvfrom(1024)
             json_str = data.decode()
@@ -74,17 +78,20 @@ def listen():
             key = message.get("key")
             msg_type = message.get("msg_type")
 
-            print(f"DEBUG: received msg_type={msg_type} from {email_address} at {addr}", flush=True)
+            print(
+                f"DEBUG: received msg_type={msg_type} from {email_address} at {addr}",
+                flush=True,
+            )
 
             # Check if inside contacts
-            with open("contacts.json", "r") as contacts_file:
+            with open(CONTACTS_FILE, "r") as contacts_file:
                 try:
                     contacts = json.load(contacts_file)
                 except json.JSONDecodeError:
                     continue
                 if email_address in contacts and msg_type == "broadcast":
                     print(f"DEBUG: entering broadcast branch", flush=True)
-                    with open("users.json", "r") as users_file:
+                    with open(USERS_FILE, "r") as users_file:
                         users = json.load(users_file)
                         user_email = users["Email Address"]
 
@@ -96,7 +103,7 @@ def listen():
                         sock.sendto(check_message, sender_addr)
                 elif email_address in contacts and msg_type == "contact_check":
                     print(f"DEBUG: entering contact_check branch", flush=True)
-                    with open("users.json", "r") as users_file:
+                    with open(USERS_FILE, "r") as users_file:
                         users = json.load(users_file)
                         user_email = users["Email Address"]
 
@@ -121,7 +128,7 @@ def broadcast():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
 
-    with open("users.json", "r") as file:
+    with open(USERS_FILE, "r") as file:
         data = json.load(file)
         email_address = data["Email Address"]
         public_key = data["Public Key"]
@@ -150,8 +157,8 @@ def add_contact():
     # TODO: validate email format and length (max 254 chars)
     email_address = input("Enter Email Address: ")
 
-    if os.path.exists("contacts.json"):
-        with open("contacts.json", "r") as file:
+    if os.path.exists(CONTACTS_FILE):
+        with open(CONTACTS_FILE, "r") as file:
             try:
                 contacts = json.load(file)
             except json.JSONDecodeError:
@@ -161,7 +168,7 @@ def add_contact():
 
     contacts[email_address] = {"Name": full_name}
 
-    with open("contacts.json", "w") as file:
+    with open(CONTACTS_FILE, "w") as file:
         json.dump(contacts, file, indent=4)
 
 
@@ -173,11 +180,14 @@ def show_help():
 
 
 def list_contacts():
-    print(f"DEBUG: list_contacts called, online_contacts has {len(online_contacts)} entries", flush=True)
+    print(
+        f"DEBUG: list_contacts called, online_contacts has {len(online_contacts)} entries",
+        flush=True,
+    )
     print(f"DEBUG: full list = {online_contacts}", flush=True)
     print("The following contacts are online:")
 
-    with open("contacts.json", "r") as file:
+    with open(CONTACTS_FILE, "r") as file:
         contacts = json.load(file)
         for contact in online_contacts:
             if contact["email"] in contacts:
@@ -202,7 +212,7 @@ def send_file(recipient_email, file_path):
     sock.connect((recipient_ip, 5001))
 
     # Build request message
-    with open("users.json", "r") as file:
+    with open(USERS_FILE, "r") as file:
         user_info = json.load(file)
         name = user_info["Name"]
         email = user_info["Email Address"]
@@ -262,7 +272,7 @@ def user_login():
     email_address = input("Enter Email Address: ")
     password = input("Enter Password: ")
 
-    with open("users.json", "r") as file:
+    with open(USERS_FILE, "r") as file:
         data = json.load(file)
         stored_hash = data.get("Password")
         passwords_match = verify_password(password, stored_hash)
@@ -325,7 +335,8 @@ def register_user():
         "Password": hashed_pw.decode(),
         "Public Key": public_key_pem.decode(),
     }
-    with open("users.json", "w") as file:
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with open(USERS_FILE, "w") as file:
         json.dump(user_info, file, indent=4)
 
 
@@ -339,8 +350,8 @@ def user_setup():
 
 
 def main():
-    if os.path.exists("users.json"):
-        with open("users.json", "r") as file:
+    if os.path.exists(USERS_FILE):
+        with open(USERS_FILE, "r") as file:
             data = json.load(file)
             if not data.get("Email Address"):
                 print("No users are registered with this client.")
