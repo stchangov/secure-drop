@@ -22,6 +22,10 @@ RECEIVED_DIR = os.path.join(DATA_DIR, "received")
 online_contacts = []
 session = {}
 
+def load_private_key():
+    key_dir = os.path.expanduser("~/.secure_drop")
+    with open(os.path.join(key_dir, "private_key.pem"), "rb") as file:
+        return RSA.import_key(file.read())
 
 def tcp_listen():
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
