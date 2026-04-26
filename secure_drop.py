@@ -223,13 +223,12 @@ def show_help():
 def list_contacts():
     print("The following contacts are online:")
 
-    with open(CONTACTS_FILE, "r") as file:
-        contacts = json.load(file)
-        for contact in online_contacts:
-            if contact["email"] in contacts:
-                email = contact["email"]
-                name = contacts[email]["Name"]
-                print(f"* {name} <{email}>")
+    contacts = decrypt_contacts()
+    for contact in online_contacts:
+        if contact["email"] in contacts:
+            email = contact["email"]
+            name = contacts[email]["Name"]
+            print(f"* {name} <{email}>")
 
 
 def send_file(recipient_email, file_path):
