@@ -58,6 +58,7 @@ def tcp_listen():
 
 # TODO: implement security meausures
 def listen():
+    print("DEBUG: listen() thread started", flush=True)
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     sock.bind(("", 5000))
@@ -172,6 +173,8 @@ def show_help():
 
 
 def list_contacts():
+    print(f"DEBUG: list_contacts called, online_contacts has {len(online_contacts)} entries", flush=True)
+    print(f"DEBUG: full list = {online_contacts}", flush=True)
     print("The following contacts are online:")
 
     with open("contacts.json", "r") as file:
