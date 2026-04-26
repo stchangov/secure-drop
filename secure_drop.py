@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import socket
 import threading
 import time
@@ -139,6 +140,17 @@ def broadcast():
         time.sleep(3)
 
 
+# For field injection
+def validate_email(email: str):
+    """Validates email format and length to prevent malformed input from being stored."""
+    if len(email) > 254:
+        return None
+    pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+    if re.match(pattern, email):
+        return email
+    return None
+
+
 def add_contact():
     full_name = input("Enter Full Name: ")
     if len(full_name) > 50 or len(full_name) == 0:
@@ -146,7 +158,11 @@ def add_contact():
         return
 
     # TODO: validate email format and length (max 254 chars)
-    email_address = input("Enter Email Address: ")
+    user_email_input = input("Enter Email Address: ")
+    email_address = validate_email(user_email_input)
+    if not email_address:
+        print("Invalid email address.")
+        return
 
     if os.path.exists(CONTACTS_FILE):
         with open(CONTACTS_FILE, "r") as file:
