@@ -105,7 +105,9 @@ def listen():
                         sender_addr = (addr[0], 5000)
                         sock.sendto(confirmation_msg, sender_addr)
                 elif msg_type == "contact_confirmed":
-                    if email_address not in online_contacts:
+                    if not any(
+                        contact["email"] == email_address for contact in online_contacts
+                    ):
                         online_contacts.append({"email": email_address, "ip": addr[0]})
 
 
@@ -336,12 +338,13 @@ def main():
                 print("No users are registered with this client.")
                 user_setup()
                 print("Exiting SecureDrop")
-            else:
                 user_login()
                 broadcast_thread = threading.Thread(target=broadcast, daemon=True)
                 broadcast_thread.start()
                 listen_thread = threading.Thread(target=listen, daemon=True)
                 listen_thread.start()
+                tcp_thread = threading.Thread(target=tcp_listen, daemon=True)
+                tcp_thread.start()
                 launch_shell()
 
     else:
