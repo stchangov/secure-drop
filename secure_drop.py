@@ -105,7 +105,8 @@ def listen():
                         sender_addr = (addr[0], 5000)
                         sock.sendto(confirmation_msg, sender_addr)
                 elif msg_type == "contact_confirmed":
-                    print(f"DEBUG: online_contacts = {online_contacts}")
+                    print(f"DEBUG: got confirmation from {email_address}", flush=True)
+                    print(f"DEBUG: online_contacts = {online_contacts}", flush=True)
                     if not any(
                         contact["email"] == email_address for contact in online_contacts
                     ):
