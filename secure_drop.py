@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import re
@@ -6,14 +7,19 @@ import threading
 import time
 
 import bcrypt
+from Crypto.Hash import SHA256
+from Crypto.Protocol.KDF import PBKDF2
 from Crypto.PublicKey import RSA
+from Crypto.Random import get_random_bytes
 
 DATA_DIR = "/app/data"
 USERS_FILE = os.path.join(DATA_DIR, "users.json")
 CONTACTS_FILE = os.path.join(DATA_DIR, "contacts.json")
 RECEIVED_DIR = os.path.join(DATA_DIR, "received")
 
+
 online_contacts = []
+session = {}
 
 
 def tcp_listen():
@@ -275,16 +281,33 @@ def user_login():
 
     with open(USERS_FILE, "r") as file:
         data = json.load(file)
-        stored_hash = data.get("Password")
+        stored_hash = data["Password"]
         passwords_match = verify_password(password, stored_hash)
-        stored_address = data.get("Email Address")
-
+        stored_address = data["Email Address"]
+        stored_salt = data["Salt"]
+    
+    MAX_ATTEMPTS = 3
+    attempts = 0
+    
     while stored_address != email_address or not passwords_match:
         print("Email and Password Combination Invalid.")
         print()
+        attempts += 1
+        if attempts >= MAX_ATTEMPTS:
+            print("Too many failed attempts. Exiting.")
+            exit()
         email_address = input("Enter Email Address: ")
         password = input("Enter Password: ")
         passwords_match = verify_password(password, stored_hash)
+
+    salt = base64.b64decode(stored_salt)
+    session["key"] = PBKDF2(
+        password.encode(),
+        salt,
+        dkLen=32,
+        count=100000,
+        hmac_hash_module=SHA256,
+    )
 
     print("Welcome to SecureDrop.")
     print('Type "help" For Commands.')
@@ -319,6 +342,10 @@ def register_user():
     # Hash the password before storing
     hashed_pw = bcrypt.hashpw(password1.encode(), bcrypt.gensalt())
 
+    # PBKDF2 salt - for deriving contacts.json encryption key
+    salt = get_random_bytes(16)
+    salt_str = base64.b64encode(salt).decode()
+
     key_dir = os.path.expanduser("~/.secure_drop")
     os.makedirs(key_dir, exist_ok=True)
 
@@ -342,7 +369,9 @@ def register_user():
         "Email Address": email_address,
         "Password": hashed_pw.decode(),
         "Public Key": public_key_pem.decode(),
+        "Salt": salt_str,
     }
+
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(USERS_FILE, "w") as file:
         json.dump(user_info, file, indent=4)
