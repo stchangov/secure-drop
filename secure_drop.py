@@ -157,7 +157,6 @@ def add_contact():
         print("Name must be between 1 and 50 characters.")
         return
 
-    # TODO: validate email format and length (max 254 chars)
     user_email_input = input("Enter Email Address: ")
     email_address = validate_email(user_email_input)
     if not email_address:
@@ -292,19 +291,26 @@ def user_login():
 
 
 def register_user():
-    # TODO: validate input length (max 50 chars)
     full_name = input("Enter Full Name: ")
+    if len(full_name) > 50 or len(full_name) == 0:
+        print("Name must be between 1 and 50 characters.")
+        return
 
-    # TODO: validate email format and length (max 254 chars)
-    email_address = input("Enter Email Address: ")
+    user_email_input = input("Enter Email Address: ")
+    email_address = validate_email(user_email_input)
+    if not email_address:
+        print("Invalid email address.")
+        return
 
-    # TODO: validate password length (max 128 chars)
     password1 = input("Enter Password: ")
+    while len(password1) < 8 or len(password1) > 128:
+        print("Password must be between 8 and 128 characters.")
+        password1 = input("Enter Password: ")
+
     password2 = input("Re-enter Password: ")
 
     while password1 != password2:
         print("Passwords do not match. Try again.")
-        password1 = input("Enter Password: ")
         password2 = input("Re-enter Password: ")
 
     print()
