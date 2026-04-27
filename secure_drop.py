@@ -309,11 +309,18 @@ def list_contacts():
 
 
 def send_file(recipient_email, file_path):
+    recipient_ip = None
+    recipient_public_key = None
+
     for contact in online_contacts:
         if contact["email"] == recipient_email:
             recipient_ip = contact["ip"]
             recipient_public_key = RSA.import_key(contact["public_key"])
             break
+
+    if recipient_ip is None:
+        print("Contact not found or not online.")
+        return
 
     if not os.path.exists(file_path):
         print("File not found.")
