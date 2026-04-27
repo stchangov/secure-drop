@@ -24,6 +24,7 @@ RECEIVED_DIR = os.path.join(DATA_DIR, "received")
 online_contacts = []
 session = {}
 sequence_number = random.randint(0, 2**32)
+seen_sequence_numbers = set()
 
 
 def load_private_key():
@@ -41,7 +42,6 @@ def load_public_key():
 def tcp_listen():
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-
     sock.bind(("", 5001))
     sock.listen(5)
 
@@ -72,12 +72,42 @@ def tcp_listen():
         os.makedirs(RECEIVED_DIR, exist_ok=True)
         file_path = os.path.join(RECEIVED_DIR, file_name)
 
+        # Receive encrypted packet
+        data = conn.recv(65536)
+        packet = json.loads(data.decode())
+
+        # Check sequence number for replay attack prevention
+        seq_num = packet["sequence_number"]
+        if seq_num in seen_sequence_numbers:
+            print("\nReplay attack detected. Rejecting transfer.")
+            conn.close()
+            continue
+        seen_sequence_numbers.add(seq_num)
+
+        # Decrypt session key with our RSA private key
+        private_key = load_private_key()
+        rsa_cipher = PKCS1_OAEP.new(private_key)
+        session_key = rsa_cipher.decrypt(
+            base64.b64decode(packet["encrypted_session_key"])
+        )
+
+        # Decrypt from base64 back to raw bytes
+        nonce = base64.b64decode(packet["nonce"])
+        ciphertext = base64.b64decode(packet["ciphertext"])
+        tag = base64.b64decode(packet["tag"])
+
+        # Decrypt file with AES-GCM
+        cipher = AES.new(session_key, AES.MODE_GCM, nonce=nonce)
+
+        try:
+            plaintext = cipher.decrypt_and_verify(ciphertext, tag)
+        except ValueError:
+            print("\nFile integiry check failed. Transfer rejected.")
+            conn.close()
+            continue
+
         with open(file_path, "wb") as f:
-            while True:
-                chunk = conn.recv(4096)
-                if not chunk:
-                    break
-                f.write(chunk)
+            f.write(plaintext)
 
         conn.close()
         print("\nFile has been received successfully.")
@@ -318,7 +348,7 @@ def send_file(recipient_email, file_path):
     session_key = get_random_bytes(32)
 
     # Encrypt file with AES session key
-    with open(file_path, "rb") as filek:
+    with open(file_path, "rb") as file:
         plaintext = file.read()
 
     nonce = get_random_bytes(16)
