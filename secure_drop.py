@@ -1,13 +1,14 @@
 import base64
 import json
 import os
+import random
 import re
 import socket
 import threading
 import time
 
 import bcrypt
-from Crypto.Cipher import AES
+from Crypto.Cipher import AES, PKCS1_OAEP
 from Crypto.Hash import SHA256
 from Crypto.Protocol.KDF import PBKDF2
 from Crypto.PublicKey import RSA
@@ -22,6 +23,7 @@ RECEIVED_DIR = os.path.join(DATA_DIR, "received")
 
 online_contacts = []
 session = {}
+sequence_number = random.randint(0, 2**32)
 
 
 def load_private_key():
@@ -120,6 +122,7 @@ def listen():
                 contacts = decrypt_contacts()
             except Exception:
                 continue
+
             if email_address in contacts and msg_type == "broadcast":
                 with open(USERS_FILE, "r") as users_file:
                     users = json.load(users_file)
@@ -149,7 +152,13 @@ def listen():
                 if not any(
                     contact["email"] == email_address for contact in online_contacts
                 ):
-                    online_contacts.append({"email": email_address, "ip": addr[0]})
+                    online_contacts.append(
+                        {
+                            "email": email_address,
+                            "ip": addr[0],
+                            "public_key": public_key,
+                        }
+                    )
 
 
 def broadcast():
@@ -194,7 +203,7 @@ def validate_email(email: str):
 
 
 def encrypt_contacts(data):
-    plaintext = json.dmps(data).encode()
+    plaintext = json.dumps(data).encode()
 
     nonce = get_random_bytes(16)
 
@@ -270,6 +279,7 @@ def send_file(recipient_email, file_path):
     for contact in online_contacts:
         if contact["email"] == recipient_email:
             recipient_ip = contact["ip"]
+            recipient_public_key = RSA.import_key(contact["public_key"])
             break
 
     if not os.path.exists(file_path):
@@ -304,13 +314,34 @@ def send_file(recipient_email, file_path):
         sock.close()
         return
 
-    with open(file_path, "rb") as file:
-        while True:
-            chunk = file.read(4096)
-            if not chunk:
-                break
-            sock.send(chunk)
+    # Generate random AES session key
+    session_key = get_random_bytes(32)
 
+    # Encrypt file with AES session key
+    with open(file_path, "rb") as filek:
+        plaintext = file.read()
+
+    nonce = get_random_bytes(16)
+    cipher = AES.new(session_key, AES.MODE_GCM, nonce=nonce)
+    ciphertext, tag = cipher.encrypt_and_digest(plaintext)
+
+    # Encrypt session key with recipient's RSA public key
+    rsa_cipher = PKCS1_OAEP.new(session_key, AES.MODE_GCM, nonce=nonce)
+    encrypted_session_key = rsa_cipher.ecnrypt(session_key)
+
+    # Increment sequence number for replay attack prevention
+    global sequence_number
+    sequence_number += 1
+
+    packet = {
+        "encrypted_sesson_key": base64.b64encode(encrypted_session_key).decode(),
+        "nonce": base64.b64encode(nonce).decode(),
+        "ciphertext": base64.b64encode(ciphertext).decode(),
+        "tag": base64.b64encode(tag),
+        "sequence_number": sequence_number,
+    }
+
+    sock.send(json.dumps(packet).encode())
     sock.close()
     print("File has been successfully transferred.")
 
