@@ -28,7 +28,7 @@ seen_sequence_numbers = set()
 
 
 def load_private_key():
-    key_dir = os.path.expanduser("~/.secure_drop")
+    key_dir = DATA_DIR
     with open(os.path.join(key_dir, "private_key.pem"), "rb") as file:
         return RSA.import_key(file.read())
 
@@ -469,7 +469,7 @@ def register_user():
     salt = get_random_bytes(16)
     salt_str = base64.b64encode(salt).decode()
 
-    key_dir = os.path.expanduser("~/.secure_drop")
+    key_dir = DATA_DIR
     os.makedirs(key_dir, exist_ok=True)
 
     # Generate RSA key pair for mutual authentication
