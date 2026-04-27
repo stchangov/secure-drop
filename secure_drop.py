@@ -102,7 +102,7 @@ def tcp_listen():
         try:
             plaintext = cipher.decrypt_and_verify(ciphertext, tag)
         except ValueError:
-            print("\nFile integiry check failed. Transfer rejected.")
+            print("\nFile integrity check failed. Transfer rejected.")
             conn.close()
             continue
 
@@ -221,7 +221,6 @@ def broadcast():
         time.sleep(3)
 
 
-# For field injection
 def validate_email(email: str):
     """Validates email format and length to prevent malformed input from being stored."""
     if len(email) > 254:
@@ -259,9 +258,9 @@ def decrypt_contacts():
         ciphertext = base64.b64decode(data["ciphertext"])
         tag = base64.b64decode(data["tag"])
 
-        cipher = AES.new(session["key"], AES.MODE.GCM, nonce=nonce)
-        plaintext = cipher.decrypt_and_verify(ciphertext, tag)
-        return json.loads(plaintext.decode())
+    cipher = AES.new(session["key"], AES.MODE_GCM, nonce=nonce)
+    plaintext = cipher.decrypt_and_verify(ciphertext, tag)
+    return json.loads(plaintext.decode())
 
 
 def add_contact():
@@ -356,18 +355,18 @@ def send_file(recipient_email, file_path):
     ciphertext, tag = cipher.encrypt_and_digest(plaintext)
 
     # Encrypt session key with recipient's RSA public key
-    rsa_cipher = PKCS1_OAEP.new(session_key, AES.MODE_GCM, nonce=nonce)
-    encrypted_session_key = rsa_cipher.ecnrypt(session_key)
+    rsa_cipher = PKCS1_OAEP.new(recipient_public_key)
+    encrypted_session_key = rsa_cipher.encrypt(session_key)
 
     # Increment sequence number for replay attack prevention
     global sequence_number
     sequence_number += 1
 
     packet = {
-        "encrypted_sesson_key": base64.b64encode(encrypted_session_key).decode(),
+        "encrypted_session_key": base64.b64encode(encrypted_session_key).decode(),
         "nonce": base64.b64encode(nonce).decode(),
         "ciphertext": base64.b64encode(ciphertext).decode(),
-        "tag": base64.b64encode(tag),
+        "tag": base64.b64encode(tag).decode(),
         "sequence_number": sequence_number,
     }
 
@@ -473,7 +472,7 @@ def register_user():
     key_dir = os.path.expanduser("~/.secure_drop")
     os.makedirs(key_dir, exist_ok=True)
 
-    # Generate RSA key pair for mutual authentication in future milestones
+    # Generate RSA key pair for mutual authentication
     private_key = RSA.generate(2048)
     public_key = private_key.publickey()
 
