@@ -12,6 +12,7 @@ from Crypto.Hash import SHA256
 from Crypto.Protocol.KDF import PBKDF2
 from Crypto.PublicKey import RSA
 from Crypto.Random import get_random_bytes
+from Crypto.Signature import pkcs1_15
 
 DATA_DIR = "/app/data"
 USERS_FILE = os.path.join(DATA_DIR, "users.json")
@@ -80,7 +81,6 @@ def tcp_listen():
         print("\nFile has been received successfully.")
 
 
-# TODO: implement security meausures
 def listen():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -92,10 +92,29 @@ def listen():
             data, addr = sock.recvfrom(1024)
             json_str = data.decode()
 
-            message = json.loads(json_str)
-            email_address = message.get("email")
-            key = message.get("key")
-            msg_type = message.get("msg_type")
+            try:
+                message = json.loads(json_str)
+                email_address = message["email"]
+                public_key = message["public_key"]
+                msg_type = message["msg_type"]
+                signature = base64.b64decode(message["signature"])
+            except (KeyError, Exception):
+                continue
+
+            message_to_verify = {
+                "email": email_address,
+                "public_key": public_key,
+                "msg_type": msg_type,
+            }
+
+            message_bytes = json.dumps(message_to_verify).encode()
+            hash_obj = SHA256.new(message_bytes)
+
+            try:
+                sender_public_key = RSA.import_key(message["public_key"])
+                pkcs1_15.new(sender_public_key).verify(hash_obj, signature)
+            except (ValueError, TypeError):
+                continue
 
             try:
                 contacts = decrypt_contacts()
@@ -142,12 +161,18 @@ def broadcast():
         email_address = data["Email Address"]
         public_key = data["Public Key"]
 
+    private_key = load_private_key()
+
     client_info = {
         "email": email_address,
         "public_key": public_key,
         "msg_type": "broadcast",
     }
 
+    message = json.dumps(client_info).encode()
+    hash_obj = SHA256.new(message)
+    signature = pkcs1_15.new(private_key).sign(hash_obj)
+    client_info["signature"] = base64.b64encode(signature).decode()
     message = json.dumps(client_info).encode()
 
     BROADCAST_ADDR = ("255.255.255.255", 5000)
