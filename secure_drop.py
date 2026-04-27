@@ -127,26 +127,31 @@ def listen():
             try:
                 message = json.loads(json_str)
                 email_address = message["email"]
-                public_key = message["public_key"]
                 msg_type = message["msg_type"]
-                signature = base64.b64decode(message["signature"])
             except (KeyError, Exception):
                 continue
 
-            message_to_verify = {
-                "email": email_address,
-                "public_key": public_key,
-                "msg_type": msg_type,
-            }
+            if msg_type == "broadcast":
+                try:
+                    public_key = message["public_key"]
+                    signature = base64.b64decode(message["signature"])
+                except (KeyError, Exception):
+                    continue
 
-            message_bytes = json.dumps(message_to_verify).encode()
-            hash_obj = SHA256.new(message_bytes)
+                message_to_verify = {
+                    "email": email_address,
+                    "public_key": public_key,
+                    "msg_type": msg_type,
+                }
 
-            try:
-                sender_public_key = RSA.import_key(message["public_key"])
-                pkcs1_15.new(sender_public_key).verify(hash_obj, signature)
-            except (ValueError, TypeError):
-                continue
+                message_bytes = json.dumps(message_to_verify).encode()
+                hash_obj = SHA256.new(message_bytes)
+
+                try:
+                    sender_public_key = RSA.import_key(public_key)
+                    pkcs1_15.new(sender_public_key).verify(hash_obj, signature)
+                except (ValueError, TypeError):
+                    continue
 
             try:
                 contacts = decrypt_contacts()
@@ -161,7 +166,6 @@ def listen():
                     check_info = {"email": user_email, "msg_type": "contact_check"}
                     check_message = json.dumps(check_info).encode()
 
-                    # Send contact check request to sender's listener port
                     sender_addr = (addr[0], 5000)
                     sock.sendto(check_message, sender_addr)
             elif email_address in contacts and msg_type == "contact_check":
