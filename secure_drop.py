@@ -120,7 +120,6 @@ def listen():
 
     while True:
         if os.path.exists(CONTACTS_FILE):
-            # Get ip of the sender and their message
             data, addr = sock.recvfrom(1024)
             json_str = data.decode()
 
