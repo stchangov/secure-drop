@@ -39,6 +39,14 @@ def load_public_key():
         return RSA.import_key(data["Public Key"])
 
 
+def recv_all(conn):
+    """Reads until the sender closes the connection, since TCP may split data."""
+    chunks = []
+    while chunk := conn.recv(65536):
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 def tcp_listen():
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -52,7 +60,12 @@ def tcp_listen():
         message = json.loads(data.decode())
         name = message["name"]
         email = message["email"]
-        file_name = message["filename"]
+        # Keep only the base name so a sender can't write outside RECEIVED_DIR
+        file_name = os.path.basename(message["filename"])
+        if file_name in ("", ".", ".."):
+            print("\nInvalid filename. Transfer rejected.")
+            conn.close()
+            continue
 
         answer = input(
             f"\nContact '{name} <{email}>' is sending a file. Accept (y/n)? "
@@ -73,8 +86,12 @@ def tcp_listen():
         file_path = os.path.join(RECEIVED_DIR, file_name)
 
         # Receive encrypted packet
-        data = conn.recv(65536)
-        packet = json.loads(data.decode())
+        try:
+            packet = json.loads(recv_all(conn).decode())
+        except (ValueError, OSError):
+            print("\nIncomplete transfer. File was not saved.")
+            conn.close()
+            continue
 
         # Check sequence number for replay attack prevention
         seq_num = packet["sequence_number"]
@@ -380,7 +397,7 @@ def send_file(recipient_email, file_path):
         "sequence_number": sequence_number,
     }
 
-    sock.send(json.dumps(packet).encode())
+    sock.sendall(json.dumps(packet).encode())
     sock.close()
     print("File has been successfully transferred.")
 
